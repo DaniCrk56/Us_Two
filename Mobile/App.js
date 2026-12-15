@@ -36,6 +36,7 @@ export default function App() {
       easing: Easing.ease,
       useNativeDriver: true,
     }).start(() => {
+      setAccessToken(null);
       setPerfil(nuevaPersona);
       setPin('');
       setMensaje('');
@@ -283,7 +284,7 @@ export default function App() {
               )}
                         </View>
           ) : (
-           <HomeScreen perfil={perfil} />
+           <HomeScreen perfil={perfil} onLogout={() => cambiarPantalla('profiles', null)} />
           )}
         </Animated.View>
 
