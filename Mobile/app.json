@@ -1,0 +1,22 @@
+
+{
+  "expo": {
+    "name": "UsTwo",
+    "slug": "ustwo",
+    "scheme": "ustwo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.danicrk56.ustwo",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#F6E9E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    }
+  }
+}
