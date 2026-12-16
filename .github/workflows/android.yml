@@ -33,7 +33,7 @@ jobs:
 
       - name: Instalar dependencias
         working-directory: Mobile
-        run: npm ci
+        run: npm install
 
       - name: Generar proyecto Android
         working-directory: Mobile
