@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import HomeScreen from './src/screens/HomeScreen';
 
-const API_URL = 'https://reimagined-invention-g4pgqr5j454gh9xwq-8000.app.github.dev';
+const API_URL = 'https://us-two-api.onrender.com';
 
 const perfiles = [
   { id: 'dani', nombre: 'Dani', inicial: 'D'},
@@ -284,7 +284,12 @@ export default function App() {
               )}
                         </View>
           ) : (
-           <HomeScreen perfil={perfil} onLogout={() => cambiarPantalla('profiles', null)} />
+           <HomeScreen
+            perfil={perfil}
+            accessToken={accessToken}
+            apiUrl={API_URL}
+            onLogout={() => cambiarPantalla('profiles', null)}
+            />
           )}
         </Animated.View>
 

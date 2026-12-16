@@ -5,8 +5,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database.database import Base, engine, get_db
-from app.models import Espacio, Usuario
+from app.models import Espacio, Usuario, Recuerdo
+
 from app.routers.auth import router as auth_router
+from app.routers.recuerdos import router as recuerdos_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -16,7 +18,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS temporal para desarrollo
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,6 +27,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(recuerdos_router)
 
 
 @app.get("/")
