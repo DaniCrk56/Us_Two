@@ -378,7 +378,7 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
                   <Image
                     source={{ uri: recuerdo.imagenLocal }}
                     style={styles.memoryImage}
-                    resizeMode="cover"
+                    resizeMode="contain"
                   />
                 ) : (
                   <View style={styles.memoryImage} />
@@ -392,7 +392,7 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
                     },
                   }}
                   style={styles.memoryImage}
-                  resizeMode="cover"
+                  resizeMode="contain"
                 />
               )}
 
