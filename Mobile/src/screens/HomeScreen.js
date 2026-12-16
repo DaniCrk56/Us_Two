@@ -40,9 +40,18 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
   const [fotoSeleccionada, setFotoSeleccionada] = useState(null);
   const [textoRecuerdo, setTextoRecuerdo] = useState('');
   const [guardando, setGuardando] = useState(false);
-
+  
+  const imagenesTemporales = useRef([]);
   const contenidoOpacity = useRef(new Animated.Value(1)).current;
   const contenidoPosition = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+  return () => {
+    imagenesTemporales.current.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
+  };
+}, []);
 
   useEffect(() => {
     contenidoOpacity.setValue(0);
@@ -73,33 +82,90 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
     }
   };
 
-  const cargarRecuerdos = async () => {
-    try {
-      setCargando(true);
+ 
+const cargarRecuerdos = async () => {
+  try {
+    setCargando(true);
 
-      const respuesta = await fetch(`${apiUrl}/recuerdos/`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+    const respuesta = await fetch(`${apiUrl}/recuerdos/`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(
+        typeof datos.detail === 'string'
+          ? datos.detail
+          : 'No pudimos cargar los recuerdos.'
+      );
+    }
+
+    let listaRecuerdos = datos;
+
+    if (Platform.OS === 'web') {
+      const nuevasUrls = [];
+
+      listaRecuerdos = await Promise.all(
+        datos.map(async (recuerdo) => {
+          try {
+            const respuestaImagen = await fetch(
+              `${apiUrl}${recuerdo.imagen_url}`,
+              {
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
+                },
+              }
+            );
+
+            if (!respuestaImagen.ok) {
+              throw new Error(`Error ${respuestaImagen.status}`);
+            }
+
+            const archivo = await respuestaImagen.blob();
+            const imagenLocal = URL.createObjectURL(archivo);
+
+            nuevasUrls.push(imagenLocal);
+
+            return {
+              ...recuerdo,
+              imagenLocal,
+            };
+          } catch (error) {
+            console.error(
+              'Error cargando imagen:',
+              recuerdo.id,
+              error
+            );
+
+            return {
+              ...recuerdo,
+              imagenLocal: null,
+            };
+          }
+        })
+      );
+
+      imagenesTemporales.current.forEach((url) => {
+        URL.revokeObjectURL(url);
       });
 
-      const datos = await respuesta.json();
-
-      if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.detail === 'string'
-            ? datos.detail
-            : 'No pudimos cargar los recuerdos.'
-        );
-      }
-
-      setRecuerdos(datos);
-    } catch (error) {
-      Alert.alert('Ups ♥', error.message || 'No pudimos conectar con el servidor.');
-    } finally {
-      setCargando(false);
+      imagenesTemporales.current = nuevasUrls;
     }
-  };
+
+    setRecuerdos(listaRecuerdos);
+
+  } catch (error) {
+    Alert.alert(
+      'Ups ♥',
+      error.message || 'No pudimos cargar los recuerdos.'
+    );
+  } finally {
+    setCargando(false);
+  }
+};
 
   useEffect(() => {
     if (seccion === 'Recuerdos') {
@@ -248,41 +314,57 @@ const guardarRecuerdo = async () => {
     </View>
   );
 
-  const renderRecuerdos = () => (
-    <View style={styles.memoriesContent}>
-      <Text style={styles.eyebrow}>NUESTRA HISTORIA</Text>
+ 
+const renderRecuerdos = () => (
+  <View style={styles.memoriesContent}>
+    <Text style={styles.eyebrow}>NUESTRA HISTORIA</Text>
 
-      <Text style={styles.memoriesTitle}>Pequeños momentos,</Text>
-      <Text style={styles.memoriesSubtitle}>para recordar siempre.</Text>
+    <Text style={styles.memoriesTitle}>Pequeños momentos,</Text>
+    <Text style={styles.memoriesSubtitle}>para recordar siempre.</Text>
 
-      <Pressable
-        onPress={() => setModalVisible(true)}
-        style={({ pressed }) => [
-          styles.createButton,
-          pressed && styles.buttonPressed,
-        ]}
-      >
-        <Text style={styles.createButtonPlus}>＋</Text>
-        <Text style={styles.createButtonText}>Crear nuevo recuerdo</Text>
-      </Pressable>
+    <Pressable
+      onPress={() => setModalVisible(true)}
+      style={({ pressed }) => [
+        styles.createButton,
+        pressed && styles.buttonPressed,
+      ]}
+    >
+      <Text style={styles.createButtonPlus}>＋</Text>
+      <Text style={styles.createButtonText}>Crear nuevo recuerdo</Text>
+    </Pressable>
 
-      {cargando ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#642C3A" />
-          <Text style={styles.loadingText}>Buscando nuestros recuerdos...</Text>
-        </View>
-      ) : recuerdos.length === 0 ? (
-        <View style={styles.emptyMemories}>
-          <Text style={styles.emptyHeart}>♡</Text>
-          <Text style={styles.emptyTitle}>Aquí comienza nuestra historia.</Text>
-          <Text style={styles.emptyText}>
-            Guarda ese momento que no quieres olvidar.
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.memoriesList}>
-          {recuerdos.map((recuerdo) => (
-            <View key={recuerdo.id} style={styles.memoryCard}>
+    {cargando ? (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color="#642C3A" />
+        <Text style={styles.loadingText}>
+          Buscando nuestros recuerdos...
+        </Text>
+      </View>
+    ) : recuerdos.length === 0 ? (
+      <View style={styles.emptyMemories}>
+        <Text style={styles.emptyHeart}>♡</Text>
+        <Text style={styles.emptyTitle}>
+          Aquí comienza nuestra historia.
+        </Text>
+        <Text style={styles.emptyText}>
+          Guarda ese momento que no quieres olvidar.
+        </Text>
+      </View>
+    ) : (
+      <View style={styles.memoriesList}>
+        {recuerdos.map((recuerdo) => (
+          <View key={recuerdo.id} style={styles.memoryCard}>
+            {Platform.OS === 'web' ? (
+              recuerdo.imagenLocal ? (
+                <Image
+                  source={{ uri: recuerdo.imagenLocal }}
+                  style={styles.memoryImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.memoryImage} />
+              )
+            ) : (
               <Image
                 source={{
                   uri: `${apiUrl}${recuerdo.imagen_url}`,
@@ -293,26 +375,27 @@ const guardarRecuerdo = async () => {
                 style={styles.memoryImage}
                 resizeMode="cover"
               />
+            )}
 
-              <View style={styles.memoryInfo}>
-                <Text style={styles.memoryText}>{recuerdo.texto}</Text>
+            <View style={styles.memoryInfo}>
+              <Text style={styles.memoryText}>
+                {recuerdo.texto}
+              </Text>
 
-                <View style={styles.memoryFooter}>
-                  <Text style={styles.memoryAuthor}>
-                    Por {recuerdo.usuario}
-                  </Text>
+              <View style={styles.memoryFooter}>
+                <Text style={styles.memoryAuthor}>
+                  Por {recuerdo.usuario}
+                </Text>
 
-                  <Text style={styles.memoryDate}>
-                    {new Date(recuerdo.fecha_creacion).toLocaleDateString('es-CO')}
-                  </Text>
-                </View>
               </View>
             </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
+          </View>
+        ))}
+      </View>
+    )}
+  </View>
+);
+
 
   return (
     <View style={styles.container}>
@@ -424,7 +507,11 @@ const guardarRecuerdo = async () => {
           style={styles.modalBackground}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <View style={styles.modalCard}>
+          <ScrollView style={styles.modalCard}
+  contentContainerStyle={styles.modalCardContent}
+  showsVerticalScrollIndicator={false}
+  keyboardShouldPersistTaps="handled"
+>
             <View style={styles.modalHeader}>
               <View>
                 <Text style={styles.modalEyebrow}>UN MOMENTO NUESTRO</Text>
@@ -495,7 +582,7 @@ const guardarRecuerdo = async () => {
                 <Text style={styles.saveButtonText}>Guardar en nuestra historia ♥</Text>
               )}
             </Pressable>
-          </View>
+          </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
     </View>
@@ -943,16 +1030,17 @@ const styles = StyleSheet.create({
     lineHeight: 29,
   },
 
-  photoSelector: {
-    height: 210,
-    borderRadius: 15,
-    overflow: 'hidden',
-    backgroundColor: '#F0E1DB',
-    borderWidth: 1,
-    borderColor: '#E7D2CB',
-    borderStyle: 'dashed',
-    marginBottom: 21,
-  },
+photoSelector: {
+  width: '100%',
+  aspectRatio: 16 / 25,
+  borderRadius: 15,
+  overflow: 'hidden',
+  backgroundColor: '#F0E1DB',
+  borderWidth: 1,
+  borderColor: '#E7D2CB',
+  borderStyle: 'dashed',
+  marginBottom: 21,
+},
 
   photoSelectorEmpty: {
     flex: 1,
