@@ -1,3 +1,4 @@
+
 name: Generar APK de UsTwo
 
 on:
@@ -33,7 +34,10 @@ jobs:
 
       - name: Instalar dependencias
         working-directory: Mobile
-        run: npm install
+        run: |
+          npm install
+          npm install expo-notifications@~58.1.11
+          npm ls expo-notifications
 
       - name: Generar proyecto Android
         working-directory: Mobile
