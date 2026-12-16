@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -18,6 +17,8 @@ import {
 
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import { File } from 'expo-file-system';
+import { fetch as expoFetch } from 'expo/fetch';
 
 const fotoNosotros = require('../../assets/images/nosotros.jpeg');
 
@@ -199,12 +200,18 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
 
   const guardarRecuerdo = async () => {
     if (!fotoSeleccionada) {
-      Alert.alert('Falta una fotografía', 'Selecciona una imagen para tu recuerdo.');
+      Alert.alert(
+        'Falta una fotografía',
+        'Selecciona una imagen para tu recuerdo.'
+      );
       return;
     }
 
     if (!textoRecuerdo.trim()) {
-      Alert.alert('Falta un texto', 'Escribe algo sobre este recuerdo.');
+      Alert.alert(
+        'Falta un texto',
+        'Escribe algo sobre este recuerdo.'
+      );
       return;
     }
 
@@ -215,6 +222,8 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
 
       formulario.append('texto', textoRecuerdo.trim());
 
+      let respuesta;
+
       if (Platform.OS === 'web') {
         const respuestaFoto = await fetch(fotoSeleccionada.uri);
         const archivo = await respuestaFoto.blob();
@@ -224,21 +233,27 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
           archivo,
           fotoSeleccionada.fileName || `recuerdo-${Date.now()}.jpg`
         );
+
+        respuesta = await fetch(`${apiUrl}/recuerdos/`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: formulario,
+        });
       } else {
-        formulario.append('imagen', {
-          uri: fotoSeleccionada.uri,
-          name: fotoSeleccionada.fileName || `recuerdo-${Date.now()}.jpg`,
-          type: fotoSeleccionada.mimeType || 'image/jpeg',
+        const archivo = new File(fotoSeleccionada.uri);
+
+        formulario.append('imagen', archivo);
+
+        respuesta = await expoFetch(`${apiUrl}/recuerdos/`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: formulario,
         });
       }
-
-      const respuesta = await fetch(`${apiUrl}/recuerdos/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: formulario,
-      });
 
       const datos = await respuesta.json();
 
@@ -258,7 +273,10 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
 
       await cargarRecuerdos();
 
-      Alert.alert('Un recuerdo más ♥', 'Se guardó en nuestra historia.');
+      Alert.alert(
+        'Un recuerdo más ♥',
+        'Se guardó en nuestra historia.'
+      );
     } catch (error) {
       console.error('ERROR GUARDANDO RECUERDO:', error);
 
@@ -302,7 +320,9 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
             colors={['transparent', 'rgba(52, 20, 34, 0.75)']}
             style={styles.photoOverlay}
           >
-            <Text style={styles.photoLabel}>UN POQUITO DE NOSOTROS</Text>
+            <Text style={styles.photoLabel}>
+              UN POQUITO DE NOSOTROS
+            </Text>
             <Text style={styles.photoTitle}>Dani & Eve</Text>
           </LinearGradient>
         </LinearGradient>
@@ -315,7 +335,9 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
       <Text style={styles.eyebrow}>NUESTRA HISTORIA</Text>
 
       <Text style={styles.memoriesTitle}>Pequeños momentos,</Text>
-      <Text style={styles.memoriesSubtitle}>para recordar siempre.</Text>
+      <Text style={styles.memoriesSubtitle}>
+        para recordar siempre.
+      </Text>
 
       <Pressable
         onPress={() => setModalVisible(true)}
@@ -325,7 +347,9 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
         ]}
       >
         <Text style={styles.createButtonPlus}>＋</Text>
-        <Text style={styles.createButtonText}>Crear nuevo recuerdo</Text>
+        <Text style={styles.createButtonText}>
+          Crear nuevo recuerdo
+        </Text>
       </Pressable>
 
       {cargando ? (
@@ -508,8 +532,12 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
           >
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.modalEyebrow}>UN MOMENTO NUESTRO</Text>
-                <Text style={styles.modalTitle}>Guardar recuerdo</Text>
+                <Text style={styles.modalEyebrow}>
+                  UN MOMENTO NUESTRO
+                </Text>
+                <Text style={styles.modalTitle}>
+                  Guardar recuerdo
+                </Text>
               </View>
 
               <Pressable
@@ -532,10 +560,19 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
                   style={styles.selectedPhoto}
                   resizeMode="contain"
                 />
-              ) : null}
+              ) : (
+                <View style={styles.photoPlaceholderContent}>
+                  <Text style={styles.photoPlaceholderIcon}>＋</Text>
+                  <Text style={styles.photoPlaceholderText}>
+                    Añadir imagen
+                  </Text>
+                </View>
+              )}
             </Pressable>
 
-            <Text style={styles.inputLabel}>¿Qué queremos recordar?</Text>
+            <Text style={styles.inputLabel}>
+              ¿Qué queremos recordar?
+            </Text>
 
             <TextInput
               style={styles.memoryInput}
@@ -1021,8 +1058,29 @@ const styles = StyleSheet.create({
     height: 230,
     borderRadius: 15,
     overflow: 'hidden',
-    backgroundColor: '#FFF9F6',
+    backgroundColor: '#F0E1DB',
+    borderWidth: 1,
+    borderColor: '#E7D2CB',
+    borderStyle: 'dashed',
     marginBottom: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  photoPlaceholderContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  photoPlaceholderIcon: {
+    fontSize: 35,
+    color: '#A66B77',
+  },
+
+  photoPlaceholderText: {
+    fontSize: 13,
+    color: '#A66B77',
+    marginTop: 5,
   },
 
   selectedPhoto: {
