@@ -12,6 +12,14 @@
       "backgroundColor": "#F6E9E7",
       "resizeMode": "contain"
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "cartas"
+        }
+      ]
+    ],
     "android": {
       "package": "com.danicrk56.ustwo",
       "versionCode": 2,
