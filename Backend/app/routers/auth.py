@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Body
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
@@ -107,4 +107,29 @@ def consultar_sesion(
         "id": usuario.id,
         "nombre": usuario.nombre,
         "espacio_id": usuario.espacio_id
+    }
+
+
+@router.post("/notificaciones/token")
+def registrar_token_notificaciones(
+    expo_push_token: str = Body(..., embed=True),
+    usuario: Usuario = Depends(obtener_usuario_actual),
+    db: Session = Depends(get_db)
+):
+    if not (
+        expo_push_token.startswith("ExpoPushToken[")
+        or expo_push_token.startswith("ExponentPushToken[")
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Token de notificaciones inválido"
+        )
+
+    usuario.expo_push_token = expo_push_token
+
+    db.commit()
+
+    return {
+        "mensaje": "Token de notificaciones registrado correctamente",
+        "usuario": usuario.nombre
     }
