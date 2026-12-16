@@ -133,61 +133,81 @@ export default function HomeScreen({ perfil, accessToken, apiUrl, onLogout }) {
     }
   };
 
-  const guardarRecuerdo = async () => {
-    if (!fotoSeleccionada) {
-      Alert.alert('Falta una fotografía', 'Selecciona una imagen para tu recuerdo.');
-      return;
-    }
+  
+const guardarRecuerdo = async () => {
+  if (!fotoSeleccionada) {
+    Alert.alert('Falta una fotografía', 'Selecciona una imagen para tu recuerdo.');
+    return;
+  }
 
-    if (!textoRecuerdo.trim()) {
-      Alert.alert('Falta un texto', 'Escribe algo sobre este recuerdo.');
-      return;
-    }
+  if (!textoRecuerdo.trim()) {
+    Alert.alert('Falta un texto', 'Escribe algo sobre este recuerdo.');
+    return;
+  }
 
-    try {
-      setGuardando(true);
+  try {
+    setGuardando(true);
 
-      const formulario = new FormData();
+    const formulario = new FormData();
 
-      formulario.append('texto', textoRecuerdo.trim());
+    formulario.append('texto', textoRecuerdo.trim());
 
+    if (Platform.OS === 'web') {
+      const respuestaFoto = await fetch(fotoSeleccionada.uri);
+      const archivo = await respuestaFoto.blob();
+
+      formulario.append(
+        'imagen',
+        archivo,
+        fotoSeleccionada.fileName || `recuerdo-${Date.now()}.jpg`
+      );
+    } else {
       formulario.append('imagen', {
         uri: fotoSeleccionada.uri,
         name: fotoSeleccionada.fileName || `recuerdo-${Date.now()}.jpg`,
         type: fotoSeleccionada.mimeType || 'image/jpeg',
       });
-
-      const respuesta = await fetch(`${apiUrl}/recuerdos/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: formulario,
-      });
-
-      const datos = await respuesta.json();
-
-      if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.detail === 'string'
-            ? datos.detail
-            : 'No pudimos guardar el recuerdo.'
-        );
-      }
-
-      setTextoRecuerdo('');
-      setFotoSeleccionada(null);
-      setModalVisible(false);
-
-      await cargarRecuerdos();
-
-      Alert.alert('Un recuerdo más ♥', 'Se guardó en nuestra historia.');
-    } catch (error) {
-      Alert.alert('No se pudo guardar', error.message || 'Inténtalo nuevamente.');
-    } finally {
-      setGuardando(false);
     }
-  };
+
+    const respuesta = await fetch(`${apiUrl}/recuerdos/`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: formulario,
+    });
+
+    const datos = await respuesta.json();
+
+    console.log('RESPUESTA DEL SERVIDOR:', datos);
+
+    if (!respuesta.ok) {
+      throw new Error(
+        typeof datos.detail === 'string'
+          ? datos.detail
+          : JSON.stringify(datos.detail)
+      );
+    }
+
+    setTextoRecuerdo('');
+    setFotoSeleccionada(null);
+    setModalVisible(false);
+
+    await cargarRecuerdos();
+
+    Alert.alert('Un recuerdo más ♥', 'Se guardó en nuestra historia.');
+
+  } catch (error) {
+    console.error('ERROR GUARDANDO RECUERDO:', error);
+
+    Alert.alert(
+      'No se pudo guardar',
+      error.message || 'Inténtalo nuevamente.'
+    );
+  } finally {
+    setGuardando(false);
+  }
+};
 
   const cerrarModal = () => {
     if (guardando) return;

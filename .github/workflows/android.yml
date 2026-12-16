@@ -1,52 +1,26 @@
-name: Generar APK de UsTwo
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'Mobile/**'
-      - '.github/workflows/android.yml'
-
-jobs:
-  build:
-    name: Compilar aplicación Android
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: Mobile/package-lock.json
-
-      - name: Configurar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Instalar dependencias
-        working-directory: Mobile
-        run: npm ci
-
-      - name: Generar proyecto Android
-        working-directory: Mobile
-        run: npx expo prebuild --platform android --no-install --clean
-
-      - name: Compilar APK
-        working-directory: Mobile/android
-        run: chmod +x gradlew && ./gradlew assembleRelease
-
-      - name: Guardar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: UsTwo-APK
-          path: Mobile/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
+{
+  "expo": {
+    "name": "UsTwo",
+    "slug": "ustwo",
+    "scheme": "ustwo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "backgroundColor": "#F6E9E7",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "package": "com.danicrk56.ustwo",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#F6E9E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    }
+  }
+}
