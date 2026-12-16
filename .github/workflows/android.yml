@@ -38,6 +38,8 @@ jobs:
           npm install
           npm install expo-notifications@~58.1.11
           npm ls expo-notifications
+          sed -i 's/version("0.5.0")/version("1.0.0")/' node_modules/@react-native/gradle-plugin/settings.gradle.kts
+          grep -n "foojay-resolver-convention" node_modules/@react-native/gradle-plugin/settings.gradle.kts
 
       - name: Generar proyecto Android
         working-directory: Mobile
